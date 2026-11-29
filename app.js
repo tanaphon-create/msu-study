@@ -141,10 +141,44 @@
     document.title = s.name + ' · ติวสอบ มสธ.';
   }
 
+  /* soft line breaks for long Thai paragraphs (display only; text unchanged) */
+  var SB = '<span class="sb"></span>';
+  var STARTER = /^(ดังนั้น|อย่างไรก็ตาม|นอกจากนี้|ทั้งนี้|กล่าวคือ|ตัวอย่างเช่น|ตัวอย่าง|สำหรับ|ส่วนใน|ส่วนกรณี|ส่วนการ|ส่วนที่|ในกรณี|ในทางกลับกัน|แต่อย่างไรก็ตาม|เนื่องจาก|จากบทบัญญัติ|ตามมาตรา|ตาม ป\.|ดังกล่าว)/;
+  var ITEM = /^(\d{1,2}[.)]|\(\d{1,2}\)|\d{1,2}\.\d{1,2}(\.\d{1,2})?\s)\s*[ก-๙“"(A-Za-z]/;
+  function fmtRead(html) {
+    var plain = html.replace(/<[^>]+>/g, '');
+    if (plain.length < 200) return html;
+    var parts = html.split(/(<[^>]+>)/), out = '', cnt = 0;
+    parts.forEach(function (p) {
+      if (p.charAt(0) === '<') { out += p; return; }
+      var segs = p.split(/( )/), i, w;
+      for (i = 0; i < segs.length; i++) {
+        w = segs[i];
+        if (w === ' ' && i + 1 < segs.length) {
+          var rest = segs.slice(i + 1, i + 6).join('');
+          if ((cnt >= 30 && ITEM.test(rest)) || (cnt >= 150 && STARTER.test(rest))) { out += SB; cnt = 0; continue; }
+        }
+        out += w; cnt += w.length;
+      }
+    });
+    return out;
+  }
+  function mergeWrap(arr) {
+    var out = [];
+    arr.forEach(function (b) {
+      var p = out[out.length - 1];
+      if (p && p.t === 'p' && b.t === 'p' && p.l >= 70 && p.l <= 140 &&
+          !/[.:;!?)”"]\s*$/.test(p.x) && !/^\s*(\d{1,2}[.)]|\(\d{1,2}\)|[-•*]|กิจกรรม|แนวตอบ|วัตถุประสงค์|แนวคิด)/.test(b.x)) {
+        out[out.length - 1] = { t: 'p', x: p.x + b.x, l: b.x.length };
+      } else out.push({ t: b.t, x: b.x, l: b.x.length });
+    });
+    return out;
+  }
   function blocks(arr, hlList) {
+    arr = mergeWrap(arr);
     return arr.map(function (b) {
       if (b.t === 'h') return '<h4>' + hlText(b.x, hlList) + '</h4>';
-      return '<p>' + hlText(b.x, hlList) + '</p>';
+      return '<p>' + fmtRead(hlText(b.x, hlList)) + '</p>';
     }).join('');
   }
   function hlText(txt, list) {
@@ -219,7 +253,7 @@
         if (acts.indexOf('<div data-ans></div>') >= 0) acts = acts.replace('<div data-ans></div>', a);
         else acts += '<section class="act">' + a + '</section>';
       } else {
-        body += (b.t === 'h' ? '<h4>' + hlText(b.x, hls) + '</h4>' : '<p>' + hlText(b.x, hls) + '</p>');
+        body += (b.t === 'h' ? '<h4>' + hlText(b.x, hls) + '</h4>' : '<p>' + fmtRead(hlText(b.x, hls)) + '</p>');
       }
     });
     body += '</div>' + acts.replace('<div data-ans></div>', '') + sumHtml;

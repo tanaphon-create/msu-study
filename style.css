@@ -260,3 +260,17 @@ body.focus .inkbar{top:12px}
 #tmBtn.on{background:var(--accent);color:#fff}
 .pill.warn{background:#c0392b;color:#fff}
 #rtChip.idle{opacity:.6}
+
+/* ===== readability: Thai typography ===== */
+.article .rd{max-width:42em;letter-spacing:.012em;word-spacing:.04em;line-break:strict;word-break:normal;hyphens:manual}
+.article .rd p{margin:1.15em 0;text-wrap:pretty;overflow-wrap:break-word}
+.article .rd p .sb{display:block;height:.7em}
+.article .rd h4{margin:2em 0 .5em;padding-top:.6em;border-top:1px solid var(--line);line-height:1.6;text-wrap:balance}
+.article .rd h4:first-child{border-top:0;padding-top:0}
+.article h1,.article h2,.article h3{line-height:1.5;text-wrap:balance}
+.article .rd p,.act p,.intro p,.ans p{text-wrap:pretty}
+.act p,.intro p,.ans p{margin:.8em 0;line-height:1.9}
+.expl,.fb p{line-height:1.85}
+.choice{line-height:1.7;text-align:left}
+.qcard h2{text-wrap:pretty;line-break:strict}
+.emph li{margin:.55em 0;line-height:1.85;text-wrap:pretty}
