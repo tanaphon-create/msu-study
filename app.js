@@ -650,7 +650,7 @@
   var SVGNS = 'http://www.w3.org/2000/svg';
   function inkClose() {
     var b = document.querySelector('.inkbar'); if (b) b.remove();
-    var sv = document.querySelector('svg.ink'); if (sv) { sv.classList.remove('on'); }
+    var sv = document.querySelector('svg.ink'); if (sv) { sv.classList.remove('on'); } document.body.classList.remove('inking');
     ink = null;
   }
   function pathD(p) { return p.map(function (q, i) { return (i ? 'L' : 'M') + q[0] + ' ' + q[1]; }).join(' ') + (p.length === 1 ? ' l0.1 0' : ''); }
@@ -695,6 +695,7 @@
       if (!svg.classList.contains('on')) return;
       if (e.pointerType === 'touch' && !cur.fingers) { lastY = e.clientY; try { svg.setPointerCapture(e.pointerId); } catch (_) {}; return; }
       e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (_) {};
+      cur.drawing = true;
       if (cur.tool === 'erase') { erasing = true; erase(e); return; }
       var hl = cur.tool === 'hl';
       cs = { c: hl ? cur.hlc : cur.color, w: Math.round((hl ? 26 : (e.pointerType === 'pen' ? 3.2 : 4)) * cur.sz * 10) / 10, h: hl, p: [pt(e)] };
@@ -716,11 +717,23 @@
       cs.el.setAttribute('d', pathD(cs.p));
     });
     function end() {
-      lastY = null; erasing = false;
+      lastY = null; erasing = false; cur.drawing = false;
       if (!cs) return;
       var d = st.ink[k] || (st.ink[k] = { fs: st.fs, s: [] });
       d.fs = st.fs; d.s.push({ c: cs.c, w: cs.w, h: cs.h, p: cs.p });
       cs = null; save(); draw();
+    }
+    /* iPad: stop the page from scrolling while the Pencil (or a drawing stroke) is on the canvas */
+    function isStylus(e) { var l = e.touches && e.touches.length ? e.touches : (e.changedTouches || []); for (var i = 0; i < l.length; i++) if (l[i].touchType === 'stylus') return true; return false; }
+    function blockTouch(e) {
+      if (!svg.classList.contains('on')) return;
+      if (cs || erasing || isStylus(e) || cur.fingers) { if (e.cancelable) e.preventDefault(); }
+    }
+    svg.addEventListener('touchstart', blockTouch, { passive: false });
+    svg.addEventListener('touchmove', blockTouch, { passive: false });
+    if (!window._inkLock) {
+      window._inkLock = true;
+      document.addEventListener('touchmove', function (e) { if (ink && ink.drawing && e.cancelable) e.preventDefault(); }, { passive: false });
     }
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
     svg.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -730,7 +743,7 @@
     if (!ink) return;
     var svg = ink.svg, bar = document.querySelector('.inkbar');
     if (bar) { inkClose2(); return; }
-    ink.size(); svg.classList.add('on');
+    ink.size(); svg.classList.add('on'); document.body.classList.add('inking');
     bar = document.createElement('div'); bar.className = 'inkbar';
     bar.innerHTML =
       '<button data-t="pen" data-c="#c0392b" style="color:#c0392b">●</button><button data-t="pen" data-c="#1f5fbf" style="color:#1f5fbf">●</button><button data-t="pen" data-c="#1f2328" style="color:#1f2328">●</button><button data-t="pen" data-c="#1e8449" style="color:#1e8449">●</button>' +
@@ -750,7 +763,7 @@
   }
   function inkClose2() {
     var bar = document.querySelector('.inkbar'); if (bar) bar.remove();
-    if (ink) ink.svg.classList.remove('on');
+    document.body.classList.remove('inking'); if (ink) ink.svg.classList.remove('on');
     var b = $('#inkBtn'); if (b) b.textContent = '✏️ เขียนด้วยปากกา';
   }
 
