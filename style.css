@@ -277,12 +277,3 @@ body.focus .inkbar{top:12px}
 
 svg.ink.on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 body.inking{overscroll-behavior:none}
-
-/* original page images */
-.pgimgs{max-width:860px;margin:0 auto}
-.pgimgs figure.pg{margin:0 0 18px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
-.pgimgs img{display:block;width:100%;height:auto;min-height:200px;background:#fff}
-.pgimgs figcaption{padding:4px 10px;font-size:.78rem;color:var(--ink2);background:var(--surface2);text-align:right}
-.pgimgs[hidden],.rd[hidden]{display:none}
-@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .pgimgs img{filter:invert(.92) hue-rotate(180deg)}}
-html[data-theme="dark"] .pgimgs img{filter:invert(.92) hue-rotate(180deg)}

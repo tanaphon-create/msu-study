@@ -218,7 +218,6 @@
       '<div class="rtools"><span class="pill">⏱ ประมาณ ' + th(Math.max(1, Math.round(t.blocks.reduce(function (a, b) { return a + (typeof b.x === 'string' ? b.x.length : 0); }, 0) / 800))) + ' นาที</span>' +
       '<button class="chip" id="bmBtn" aria-pressed="' + !!st.bm[key(code, id)] + '">' + (st.bm[key(code, id)] ? '★ บุ๊กมาร์กแล้ว' : '☆ บุ๊กมาร์ก') + '</button>' +
       '<span class="chip" id="rtChip" title="เวลาที่อ่านเรื่องนี้ (นับอัตโนมัติ หยุดเมื่อไม่ได้ใช้งาน 1 นาที)">⏱ 0:00</span>' +
-      (window.PAGES && PAGES[code] && PAGES[code].t[t.id] ? '<button class="chip" id="viewBtn">📄 ดูต้นฉบับ</button>' : '') +
       '<button class="chip" id="ttsBtn">🔊 ฟังเสียงอ่าน</button>' +
       '<select id="ttsRate" aria-label="ความเร็วเสียง"><option value="0.8">ช้า</option><option value="1" selected>ปกติ</option><option value="1.25">เร็ว</option></select>' +
       '<button class="chip" id="inkBtn">✏️ เขียนด้วยปากกา</button>' +
@@ -257,7 +256,7 @@
         body += (b.t === 'h' ? '<h4>' + hlText(b.x, hls) + '</h4>' : '<p>' + fmtRead(hlText(b.x, hls)) + '</p>');
       }
     });
-    body += '</div><div class="pgimgs" id="pgimgs" hidden></div>' + acts.replace('<div data-ans></div>', '') + sumHtml;
+    body += '</div>' + acts.replace('<div data-ans></div>', '') + sumHtml;
 
     var prev = list[idx - 1], next = list[idx + 1];
     body += '<div class="nav"><div>' + (prev ? '<a class="btn ghost" href="#/s/' + code + '/t/' + prev.t.id + '">← ' + th(prev.t.id) + '</a>' : '') + '</div>' +
@@ -900,39 +899,8 @@
     var v = st.lh || 0;
     document.documentElement.style.setProperty('--lh', ['1.95', '2.25', '2.6'][v]);
   }
-  function pageRange(code, id) {
-    var P = window.PAGES && PAGES[code]; if (!P || !P.t[id]) return null;
-    var cur = P.t[id], u = cur[0], ids = Object.keys(P.t).filter(function (x) { return P.t[x][0] === u; });
-    var i = ids.indexOf(id), from = i === 0 ? 1 : cur[1], to = i + 1 < ids.length ? P.t[ids[i + 1]][1] : P.u[u];
-    return { u: u, from: from, to: Math.max(from, to), n: P.u[u] };
-  }
-  function setView(code, id, k, mode) {
-    var rd = $('#rd'), box = $('#pgimgs'), vb = $('#viewBtn'), r = pageRange(code, id);
-    if (mode === 'img' && !r) mode = 'txt';
-    if (mode === 'img') {
-      if (!box.dataset.k) {
-        var h = '';
-        for (var p = r.from; p <= r.to; p++) h += '<figure class="pg"><img loading="lazy" decoding="async" src="data/pg/' + code + '/' + r.u + '/' + p + '.webp" alt="หน้า ' + p + '"><figcaption>หน้า ' + p + ' / ' + r.n + ' (หน่วย ' + r.u + ')</figcaption></figure>';
-        box.innerHTML = h; box.dataset.k = '1';
-        [].forEach.call(box.querySelectorAll('img'), function (im) { im.onload = function () { if (ink) ink.size(); }; });
-      }
-      rd.hidden = true; box.hidden = false;
-      if (vb) vb.textContent = '🔤 ดูเป็นข้อความ';
-    } else {
-      rd.hidden = false; box.hidden = true;
-      if (vb) vb.textContent = '📄 ดูต้นฉบับ';
-    }
-    st.vm = mode; save();
-    var wasOn = ink && ink.svg.classList.contains('on');
-    if (wasOn) { document.body.classList.remove('inking'); var bar = document.querySelector('.inkbar'); if (bar) bar.remove(); }
-    inkInit(code, id, mode === 'img' ? k + '|img' : k);
-    if (typeof ink !== 'undefined' && ink) ink.size();
-  }
   function bindTools(code, id, k) {
-    setProg(true); applyLH();
-    var vbtn = $('#viewBtn'), mode0 = (st.vm !== 'txt' && vbtn) ? 'img' : 'txt';
-    if (vbtn) { vbtn.onclick = function () { setView(code, id, k, st.vm !== 'txt' ? 'txt' : 'img'); }; }
-    if (mode0 === 'img') setView(code, id, k, 'img'); else inkInit(code, id, k);
+    setProg(true); applyLH(); inkInit(code, id, k);
     $('#inkBtn').onclick = inkToggle;
     $('#bmBtn').onclick = function () { if (st.bm[k]) delete st.bm[k]; else st.bm[k] = true; save(); this.textContent = st.bm[k] ? '★ บุ๊กมาร์กแล้ว' : '☆ บุ๊กมาร์ก'; };
     var tb = $('#ttsBtn');
