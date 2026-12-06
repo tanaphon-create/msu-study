@@ -145,7 +145,7 @@
   var SB = '<span class="sb"></span>';
   var STARTER = /^(ดังนั้น|อย่างไรก็ตาม|นอกจากนี้|ทั้งนี้|กล่าวคือ|ตัวอย่างเช่น|ตัวอย่าง|สำหรับ|ส่วนใน|ส่วนกรณี|ส่วนการ|ส่วนที่|ในกรณี|ในทางกลับกัน|แต่อย่างไรก็ตาม|เนื่องจาก|จากบทบัญญัติ|ตามมาตรา|ตาม ป\.|ดังกล่าว)/;
   var ITEM = /^(\d{1,2}[.)]|\(\d{1,2}\)|\d{1,2}\.\d{1,2}(\.\d{1,2})?\s)\s*[ก-๙“"(A-Za-z]/;
-  function fmtRead(html) {
+  function fmtRead0(html) {
     var plain = html.replace(/<[^>]+>/g, '');
     if (plain.length < 200) return html;
     var parts = html.split(/(<[^>]+>)/), out = '', cnt = 0;
@@ -162,6 +162,24 @@
       }
     });
     return out;
+  }
+  /* keep short particles (ไว้ ด้วย แล้ว ...) from starting a line: word-joiner before them */
+  var PART = {'ไว้':1,'ด้วย':1,'แล้ว':1,'อยู่':1,'กัน':1,'เสมอ':1,'ก็':1,'นั้น':1,'นี้':1,'เลย':1,'ไป':1,'มา':1,'ได้':1,'ขึ้น':1,'ลง':1,'ออก':1,'อีก':1,'เท่านั้น':1};
+  var SEG = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('th', {granularity: 'word'}) : null;
+  function fmtRead(html) {
+    var h = fmtRead0(html);
+    if (!SEG) return h;
+    return h.split(/(<[^>]+>)/).map(function (p) {
+      if (p.charAt(0) === '<' || !/[\u0e00-\u0e7f]/.test(p)) return p;
+      var o = '', prev = '';
+      try {
+        Array.from(SEG.segment(p)).forEach(function (g) {
+          if (PART[g.segment] && prev && !/\s$/.test(prev)) o += '\u2060';
+          o += g.segment; prev = g.segment;
+        });
+      } catch (e) { return p; }
+      return o;
+    }).join('');
   }
   function mergeWrap(arr) {
     var out = [];
@@ -311,7 +329,7 @@
     var sel = getSelection();
     var rd = $('#rd');
     if (!rd || !sel || sel.isCollapsed || !rd.contains(sel.anchorNode)) { hb.style.display = 'none'; return; }
-    selText = sel.toString().replace(/\s+/g, ' ').trim();
+    selText = sel.toString().replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
     if (selText.length < 3) { hb.style.display = 'none'; return; }
     var r = sel.getRangeAt(0).getBoundingClientRect();
     hb.style.display = 'flex';
@@ -847,7 +865,7 @@
   }
   var ttsKeep = null;
   function ttsClean(t) {
-    return t.replace(/\s+/g, ' ')
+    return t.replace(/\u2060/g, '').replace(/\s+/g, ' ')
       .replace(/ป\.พ\.พ\./g, 'ประมวลกฎหมายแพ่งและพาณิชย์')
       .replace(/ป\.วิ\.พ\./g, 'ประมวลกฎหมายวิธีพิจารณาความแพ่ง')
       .replace(/ป\.อ\./g, 'ประมวลกฎหมายอาญา')
