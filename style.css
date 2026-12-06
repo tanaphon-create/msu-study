@@ -277,3 +277,5 @@ body.focus .inkbar{top:12px}
 
 svg.ink.on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 body.inking{overscroll-behavior:none}
+
+.aubox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}.aubox audio{flex:1;min-width:220px;height:40px}.aubox select{padding:6px 8px;border-radius:8px}

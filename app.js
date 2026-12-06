@@ -107,7 +107,7 @@
     });
     html += '</div><p class="muted small" style="margin-top:20px">ข้อมูลความคืบหน้า โน้ต และไฮไลต์เก็บไว้ในเครื่องนี้ (เบราว์เซอร์) เท่านั้น</p>';
     html += backupBox();
-    html += '<p class="muted small" style="margin-top:14px">เวอร์ชันเว็บ 20</p>';
+    html += '<p class="muted small" style="margin-top:14px">เวอร์ชันเว็บ 21</p>';
     app.innerHTML = html;
     document.title = 'ติวสอบ มสธ.';
     bindBackup();
@@ -242,7 +242,8 @@
       '<button class="chip" id="inkBtn">✏️ เขียนด้วยปากกา</button>' +
       '<details class="moretools"><summary class="chip">⚙ ปรับการอ่าน</summary><div class="morebox">' +
       '<button class="chip" id="focusBtn">🧘 โหมดโฟกัส</button>' +
-      '<select id="lhSel" aria-label="ระยะบรรทัด"><option value="0">บรรทัดมาตรฐาน</option><option value="1">บรรทัดห่าง</option><option value="2">ห่างมาก</option></select></div></details></div>';
+      '<select id="lhSel" aria-label="ระยะบรรทัด"><option value="0">บรรทัดมาตรฐาน</option><option value="1">บรรทัดห่าง</option><option value="2">ห่างมาก</option></select></div></details></div>' +
+      '<div id="auBox" class="aubox" hidden><b>🎧 เสียงคนอ่าน</b> <select id="auRate" aria-label="ความเร็วเสียง"><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select><audio id="auEl" controls preload="none"></audio></div>';
     if (cur.first && sec.intro && sec.intro.length) {
       body += '<details class="intro"><summary>แนวคิดและวัตถุประสงค์ของตอนที่ ' + th(sec.id) + ' — ' + esc(sec.title) + '</summary>' + blocks(sec.intro) + '</details>';
     }
@@ -893,6 +894,7 @@
     PRON.forEach(function (r) { t = t.replace(r[0], r[1]); });
     return t.replace(/\s+/g, ' ');
   }
+  window.__ttsClean = ttsClean;
   function ttsChunks(t) {
     var parts = ttsClean(t).replace(/([.!?;:])\s+/g, '$1\u0001').replace(/\s{2,}/g, '\u0001').split('\u0001'), out = [], cur = '';
     parts.forEach(function (p) {
@@ -948,12 +950,44 @@
     speechSynthesis.speak(u);
   }
 
+
+  /* ---------- pre-generated narration (mp3 + paragraph times) ---------- */
+  function audioBase(code) {
+    var o = localStorage.getItem('audioBase');
+    return (o || 'https://tanaphon-create.github.io/msu-audio-' + code + '/');
+  }
+  function audioInit(code, id) {
+    var box = $('#auBox'); if (!box) return;
+    var base = audioBase(code), url = base + id;
+    fetch(url + '.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (m) {
+      if (!$('#auBox') || !m || !m.t) return;
+      var el = $('#auEl'), idx = -1;
+      el.src = url + '.mp3'; box.hidden = false;
+      var ps = [].slice.call(document.querySelectorAll('#rd p, #rd h4')).filter(function (e) { return window.__ttsClean(e.textContent).trim(); });
+      var rate = $('#auRate'); rate.value = String(st.ar || 1);
+      rate.onchange = function () { st.ar = +rate.value; save(); el.playbackRate = st.ar; };
+      el.addEventListener('play', function () { stopTTS(); el.playbackRate = st.ar || 1; });
+      el.addEventListener('timeupdate', function () {
+        var t = el.currentTime, k = 0;
+        for (var i = 0; i < m.t.length; i++) { if (m.t[i] <= t + 0.05) k = i; else break; }
+        if (k !== idx && ps[k]) {
+          idx = k;
+          document.querySelectorAll('.speaking').forEach(function (e) { e.classList.remove('speaking'); });
+          ps[k].classList.add('speaking');
+          if (!el.paused) ps[k].scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      });
+      el.addEventListener('ended', function () { document.querySelectorAll('.speaking').forEach(function (e) { e.classList.remove('speaking'); }); });
+      var tb = $('#ttsBtn'); if (tb) tb.addEventListener('click', function () { try { el.pause(); } catch (e) {} });
+      ps.forEach(function (p, i) { p.addEventListener('dblclick', function () { if (m.t[i] != null) { el.currentTime = m.t[i]; el.play(); } }); });
+    }).catch(function () {});
+  }
   function applyLH() {
     var v = st.lh || 0;
     document.documentElement.style.setProperty('--lh', ['1.95', '2.25', '2.6'][v]);
   }
   function bindTools(code, id, k) {
-    setProg(true); applyLH(); inkInit(code, id, k);
+    setProg(true); applyLH(); inkInit(code, id, k); audioInit(code, id);
     $('#inkBtn').onclick = inkToggle;
     $('#bmBtn').onclick = function () { if (st.bm[k]) delete st.bm[k]; else st.bm[k] = true; save(); this.textContent = st.bm[k] ? '★ บุ๊กมาร์กแล้ว' : '☆ บุ๊กมาร์ก'; };
     var tb = $('#ttsBtn');
