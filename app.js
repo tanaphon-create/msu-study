@@ -107,6 +107,7 @@
     });
     html += '</div><p class="muted small" style="margin-top:20px">ข้อมูลความคืบหน้า โน้ต และไฮไลต์เก็บไว้ในเครื่องนี้ (เบราว์เซอร์) เท่านั้น</p>';
     html += backupBox();
+    html += '<p class="muted small" style="margin-top:14px">เวอร์ชันเว็บ 20</p>';
     app.innerHTML = html;
     document.title = 'ติวสอบ มสธ.';
     bindBackup();
@@ -237,7 +238,7 @@
       '<button class="chip" id="bmBtn" aria-pressed="' + !!st.bm[key(code, id)] + '">' + (st.bm[key(code, id)] ? '★ บุ๊กมาร์กแล้ว' : '☆ บุ๊กมาร์ก') + '</button>' +
       '<span class="chip" id="rtChip" title="เวลาที่อ่านเรื่องนี้ (นับอัตโนมัติ หยุดเมื่อไม่ได้ใช้งาน 1 นาที)">⏱ 0:00</span>' +
       '<button class="chip" id="ttsBtn">🔊 ฟังเสียงอ่าน</button>' +
-      '<select id="ttsRate" aria-label="ความเร็วเสียง"><option value="0.8">ช้า</option><option value="1" selected>ปกติ</option><option value="1.25">เร็ว</option></select><select id="ttsVoice" aria-label="เลือกเสียง" style="display:none"></select>' +
+      '<select id="ttsRate" aria-label="ความเร็วเสียง"><option value="0.8">ช้า</option><option value="1" selected>ปกติ</option><option value="1.25">เร็ว</option></select><select id="ttsVoice" aria-label="เลือกเสียง"><option>เสียง: มาตรฐานของเครื่อง</option></select>' +
       '<button class="chip" id="inkBtn">✏️ เขียนด้วยปากกา</button>' +
       '<details class="moretools"><summary class="chip">⚙ ปรับการอ่าน</summary><div class="morebox">' +
       '<button class="chip" id="focusBtn">🧘 โหมดโฟกัส</button>' +
@@ -916,12 +917,16 @@
   function fillVoices() {
     var sel = $('#ttsVoice'); if (!sel) return;
     var v = thVoices();
-    if (!v.length) { sel.style.display = 'none'; return; }
+    if (!v.length) { sel.innerHTML = '<option>เสียง: มาตรฐานของเครื่อง</option>'; sel.style.display = ''; return; }
     var cur = ttsVoice();
     sel.innerHTML = v.map(function (x) { return '<option value="' + esc(x.voiceURI) + '"' + (cur && cur.voiceURI === x.voiceURI ? ' selected' : '') + '>เสียง: ' + esc(x.name) + '</option>'; }).join('');
     sel.style.display = '';
   }
-  if ('speechSynthesis' in window) { try { speechSynthesis.addEventListener('voiceschanged', fillVoices); } catch (e) {} }
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.addEventListener('voiceschanged', fillVoices); } catch (e) {}
+    try { speechSynthesis.onvoiceschanged = fillVoices; } catch (e) {}
+    [300, 1000, 2500, 5000].forEach(function (ms) { setTimeout(fillVoices, ms); });
+  }
   function speakFrom(i, j) {
     var els = [].slice.call(document.querySelectorAll('#rd p, #rd h4'));
     if (!tts.on || i >= els.length) { stopTTS(); return; }
