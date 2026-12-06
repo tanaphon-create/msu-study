@@ -237,7 +237,7 @@
       '<button class="chip" id="bmBtn" aria-pressed="' + !!st.bm[key(code, id)] + '">' + (st.bm[key(code, id)] ? '★ บุ๊กมาร์กแล้ว' : '☆ บุ๊กมาร์ก') + '</button>' +
       '<span class="chip" id="rtChip" title="เวลาที่อ่านเรื่องนี้ (นับอัตโนมัติ หยุดเมื่อไม่ได้ใช้งาน 1 นาที)">⏱ 0:00</span>' +
       '<button class="chip" id="ttsBtn">🔊 ฟังเสียงอ่าน</button>' +
-      '<select id="ttsRate" aria-label="ความเร็วเสียง"><option value="0.8">ช้า</option><option value="1" selected>ปกติ</option><option value="1.25">เร็ว</option></select>' +
+      '<select id="ttsRate" aria-label="ความเร็วเสียง"><option value="0.8">ช้า</option><option value="1" selected>ปกติ</option><option value="1.25">เร็ว</option></select><select id="ttsVoice" aria-label="เลือกเสียง" style="display:none"></select>' +
       '<button class="chip" id="inkBtn">✏️ เขียนด้วยปากกา</button>' +
       '<details class="moretools"><summary class="chip">⚙ ปรับการอ่าน</summary><div class="morebox">' +
       '<button class="chip" id="focusBtn">🧘 โหมดโฟกัส</button>' +
@@ -856,25 +856,41 @@
   }
   window.addEventListener('scroll', updProg, { passive: true });
 
-  var tts = { on: false, i: 0 };
+  var tts = { on: false, i: 0, t: 0 };
   function stopTTS() {
-    tts.on = false;
+    tts.on = false; clearTimeout(tts.t);
     try { speechSynthesis.cancel(); } catch (e) {}
     document.querySelectorAll('.speaking').forEach(function (e) { e.classList.remove('speaking'); });
     var b = $('#ttsBtn'); if (b) b.textContent = '🔊 ฟังเสียงอ่าน';
   }
   var ttsKeep = null;
+  /* คำที่เครื่องอ่านเพี้ยนบ่อย -> สะกดตามเสียงอ่าน (เฉพาะตอนพูด ไม่กระทบข้อความบนหน้า) */
+  var PRON = [
+    [/โมฆียะ/g, 'โมคียะ'], [/โมฆะ/g, 'โมคะ'], [/ดุลพินิจ/g, 'ดุนละพินิด'], [/พฤติการณ์/g, 'พรึดติกาน'],
+    [/ผู้เยาว์/g, 'ผู้เยา'], [/ปรปักษ์/g, 'ปอระปัก'], [/บุพการี/g, 'บุบพะการี'], [/พินัยกรรม/g, 'พินัยกำ'],
+    [/นิติกรรม/g, 'นิติกำ'], [/สัญญา/g, 'สันยา'], [/เจตนา/g, 'เจดตะนา'], [/ภูมิลำเนา/g, 'พูมิลำเนา'],
+    [/อนุมัติ/g, 'อะนุมัด'], [/ทายาท/g, 'ทายาด'], [/ลักษณะ/g, 'ลักสะหนะ'], [/ฯลฯ/g, 'และอื่น ๆ']
+  ];
   function ttsClean(t) {
-    return t.replace(/\u2060/g, '').replace(/\s+/g, ' ')
+    t = t.replace(/⁠/g, '').replace(/\s+/g, ' ').trim()
       .replace(/ป\.พ\.พ\./g, 'ประมวลกฎหมายแพ่งและพาณิชย์')
       .replace(/ป\.วิ\.พ\./g, 'ประมวลกฎหมายวิธีพิจารณาความแพ่ง')
+      .replace(/ป\.วิ\.อ\./g, 'ประมวลกฎหมายวิธีพิจารณาความอาญา')
       .replace(/ป\.อ\./g, 'ประมวลกฎหมายอาญา')
       .replace(/พ\.ร\.บ\./g, 'พระราชบัญญัติ')
+      .replace(/พ\.ร\.ก\./g, 'พระราชกำหนด')
+      .replace(/พ\.ศ\./g, 'พุทธศักราช')
+      .replace(/ค\.ศ\./g, 'คริสต์ศักราช')
       .replace(/ม\.ร\.ว\./g, 'หม่อมราชวงศ์')
-      .replace(/(^|[\s(“"])ม\.\s?(?=[0-90-9])/g, '$1มาตรา ')
-      .replace(/ว\.\s?(?=[0-90-9])/g, 'วรรค ')
-      .replace(/ฎีกา(?=[0-90-9])/g, 'ฎีกา ')
+      .replace(/(^|[\s(“"])ม\.\s?(?=[0-9])/g, '$1มาตรา ')
+      .replace(/ว\.\s?(?=[0-9])/g, 'วรรค ')
+      .replace(/ฎีกา(?=[0-9])/g, 'ฎีกา ')
+      .replace(/^\(?(\d{1,2})[.)]\s*/, 'ข้อ $1 ')
+      .replace(/(\d)\s?[–-]\s?(\d)/g, '$1 ถึง $2')
+      .replace(/%/g, ' เปอร์เซ็นต์')
       .replace(/[“”"()\[\]]/g, ' ');
+    PRON.forEach(function (r) { t = t.replace(r[0], r[1]); });
+    return t.replace(/\s+/g, ' ');
   }
   function ttsChunks(t) {
     var parts = ttsClean(t).replace(/([.!?;:])\s+/g, '$1\u0001').replace(/\s{2,}/g, '\u0001').split('\u0001'), out = [], cur = '';
@@ -887,12 +903,25 @@
     out.forEach(function (c) { while (c.length > 180) { var k = c.lastIndexOf(' ', 170); if (k < 60) k = 170; res.push(c.slice(0, k)); c = c.slice(k).trim(); } if (c) res.push(c); });
     return res.length ? res : [''];
   }
+  function thVoices() {
+    var v = (speechSynthesis.getVoices() || []).filter(function (x) { return /^th/i.test(x.lang.replace('_', '-')); });
+    function score(x) { return (/premium|enhanced|เพิ่ม|neural|natural/i.test(x.name) ? 4 : 0) + (x.localService ? 0 : 1) - (/compact/i.test(x.name) ? 2 : 0); }
+    return v.sort(function (a, b) { return score(b) - score(a); });
+  }
   function ttsVoice() {
-    var v = (speechSynthesis.getVoices() || []).filter(function (x) { return /^th/i.test(x.lang); });
-    if (!v.length) return null;
-    v.sort(function (a, b) { return (/premium|enhanced|เพิ่ม/i.test(b.name) ? 1 : 0) - (/premium|enhanced|เพิ่ม/i.test(a.name) ? 1 : 0); });
+    var v = thVoices(); if (!v.length) return null;
+    if (st.tv) { var m = v.filter(function (x) { return x.voiceURI === st.tv; })[0]; if (m) return m; }
     return v[0];
   }
+  function fillVoices() {
+    var sel = $('#ttsVoice'); if (!sel) return;
+    var v = thVoices();
+    if (!v.length) { sel.style.display = 'none'; return; }
+    var cur = ttsVoice();
+    sel.innerHTML = v.map(function (x) { return '<option value="' + esc(x.voiceURI) + '"' + (cur && cur.voiceURI === x.voiceURI ? ' selected' : '') + '>เสียง: ' + esc(x.name) + '</option>'; }).join('');
+    sel.style.display = '';
+  }
+  if ('speechSynthesis' in window) { try { speechSynthesis.addEventListener('voiceschanged', fillVoices); } catch (e) {} }
   function speakFrom(i, j) {
     var els = [].slice.call(document.querySelectorAll('#rd p, #rd h4'));
     if (!tts.on || i >= els.length) { stopTTS(); return; }
@@ -904,10 +933,11 @@
     }
     var u = ttsKeep = new SpeechSynthesisUtterance(ch[j]);
     var vc = ttsVoice(); if (vc) u.voice = vc;
-    u.lang = 'th-TH'; u.rate = +($('#ttsRate') || { value: 1 }).value;
+    u.lang = (vc && vc.lang) || 'th-TH'; u.rate = +($('#ttsRate') || { value: 1 }).value; u.pitch = 1;
     u.onend = function () {
       if (!tts.on) return;
-      if (j + 1 < ch.length) speakFrom(i, j + 1); else { tts.i = i + 1; speakFrom(i + 1, 0); }
+      if (j + 1 < ch.length) speakFrom(i, j + 1);
+      else { tts.i = i + 1; tts.t = setTimeout(function () { speakFrom(i + 1, 0); }, el.tagName === 'H4' ? 700 : 450); }
     };
     u.onerror = function (e) { if (e && (e.error === 'canceled' || e.error === 'interrupted')) return; stopTTS(); };
     speechSynthesis.speak(u);
@@ -923,6 +953,7 @@
     $('#bmBtn').onclick = function () { if (st.bm[k]) delete st.bm[k]; else st.bm[k] = true; save(); this.textContent = st.bm[k] ? '★ บุ๊กมาร์กแล้ว' : '☆ บุ๊กมาร์ก'; };
     var tb = $('#ttsBtn');
     if (!('speechSynthesis' in window)) { tb.style.display = 'none'; $('#ttsRate').style.display = 'none'; }
+    fillVoices(); var vs = $('#ttsVoice'); if (vs) vs.onchange = function () { st.tv = vs.value; save(); };
     tb.onclick = function () {
       if (tts.on) { stopTTS(); return; }
       tts.on = true; tb.textContent = '⏹ หยุดอ่าน';
