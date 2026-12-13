@@ -533,7 +533,7 @@
     run = {
       code: code, title: title, i: 0, score: 0, wrong: [], t0: Date.now(), limit: st.qt || 0,
       items: items.map(function (q) {
-        var order = shuffle([0, 1, 2, 3]);
+        var order = shuffle(q.c.map(function (_, i) { return i; }));
         return { q: q, order: order, picked: null };
       })
     };
@@ -548,7 +548,7 @@
       '<div class="card qcard"><div class="muted small">หน่วย ' + th(q.u) + ' · เรื่อง ' + th(q.t) + ' ' + esc(topicTitle(s, q.t)) + '</div>' +
       '<h2 style="margin:.4em 0 .8em;font-size:1.2rem;line-height:1.6">' + esc(q.q) + '</h2><div class="choices">';
     it.order.forEach(function (orig, pos) {
-      html += '<button class="choice" data-pos="' + pos + '"><span class="lt">' + 'กขคง'[pos] + '</span><span>' + esc(q.c[orig]) + '</span></button>';
+      html += '<button class="choice" data-pos="' + pos + '"><span class="lt">' + 'กขคงจ'[pos] + '</span><span>' + esc(q.c[orig]) + '</span></button>';
     });
     html += '</div><div id="fb"></div></div>';
     app.innerHTML = html;
@@ -586,7 +586,7 @@
       else if (p === pos) b.classList.add('bad');
     });
     var last = run.i === run.items.length - 1;
-    $('#fb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? '✓ ถูกต้อง' : (pos < 0 ? '⌛ หมดเวลา — คำตอบคือข้อ ' : '✗ ยังไม่ถูก — คำตอบคือข้อ ') + 'กขคง'[it.order.indexOf(q.a)]) + '</b> <span class="muted small">(ใช้เวลา ' + fmtT(it.sec) + ')</span>' +
+    $('#fb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? '✓ ถูกต้อง' : (pos < 0 ? '⌛ หมดเวลา — คำตอบคือข้อ ' : '✗ ยังไม่ถูก — คำตอบคือข้อ ') + 'กขคงจ'[it.order.indexOf(q.a)]) + '</b> <span class="muted small">(ใช้เวลา ' + fmtT(it.sec) + ')</span>' +
       '<div class="expl"><b>อธิบายเพิ่มเติม:</b> ' + esc(q.e) + '</div>' +
       '<div class="row" style="margin-top:10px"><a class="small" href="#/s/' + run.code + '/t/' + q.t + '" target="_blank" rel="noopener">เปิดอ่านเนื้อหาเรื่อง ' + th(q.t) + ' ↗</a></div>' +
       '<button class="btn" id="nextQ" style="margin-top:12px">' + (last ? 'ดูผลคะแนน' : 'ข้อต่อไป →') + '</button></div>';
