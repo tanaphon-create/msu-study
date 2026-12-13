@@ -234,6 +234,8 @@ body{overscroll-behavior-y:none}
   .choice .lt{width:2.2em;height:2.2em}
   .hlbtn{bottom:auto}
   .side{inset:auto auto calc(66px + env(safe-area-inset-bottom)) 0;top:60px}
+  body.inquiz .top{flex-wrap:nowrap;padding-bottom:8px}
+  body.inquiz #tmBtn,body.inquiz #searchBtn,body.inquiz #fsDown,body.inquiz #fsUp,body.inquiz .search{display:none!important}
 }
 body.focus .tabbar,body.focus .stickynav{display:none}
 @media (min-width:1101px) and (pointer:fine){.tabbar{display:none}#searchBtn{display:none}}

@@ -503,20 +503,20 @@
     var wrong = all.filter(function (q) { var r = st.qs && st.qs[code + ':' + q.id]; return r && r.last === false; });
     var done = all.filter(function (q) { return st.qs && st.qs[code + ':' + q.id]; }).length;
     var html = '<div class="crumb"><a href="#/s/' + code + '">' + esc(s.name) + '</a> › แบบทดสอบ</div><h1>แบบทดสอบ</h1>' +
-      '<p class="muted">ข้อสอบปรนัย 4 ตัวเลือก มีคำอธิบายเพิ่มเติมทุกข้อ ลำดับตัวเลือกสุ่มใหม่ทุกครั้ง · ทำไปแล้ว ' + th(done) + ' / ' + th(all.length) + ' ข้อ · ที่ยังตอบผิดล่าสุด ' + th(wrong.length) + ' ข้อ</p>' +
-      '<div class="grid" style="margin:14px 0">' +
-      '<div class="card"><h3 style="margin-top:0">🎲 สอบจำลองทุกหน่วย</h3><p class="muted small">สุ่มจากทั้งชุดวิชา</p><div class="chips" id="mockN">' +
-      [20, 40, 60].map(function (n) { return '<button class="chip" data-n="' + n + '">' + th(n) + ' ข้อ</button>'; }).join('') + '</div></div>' +
-      '<div class="card"><h3 style="margin-top:0">🔁 ทบทวนข้อที่ผิด</h3><p class="muted small">' + (wrong.length ? 'มี ' + th(wrong.length) + ' ข้อที่ยังตอบผิดล่าสุด' : 'ยังไม่มีข้อที่ผิด') + '</p><button class="btn" id="wrongBtn"' + (wrong.length ? '' : ' disabled style="opacity:.5"') + '>เริ่มทบทวน</button></div>' +
-      '</div><div class="card" style="margin-bottom:14px"><b>⏱ จับเวลาต่อข้อ</b> <span class="muted small">หมดเวลาถือว่าตอบผิด ฝึกให้ทันเวลาสอบจริง</span><div class="chips" id="qtSel" style="margin-top:8px">' +
-      [[0, 'ไม่จำกัด'], [30, '30 วินาที'], [60, '60 วินาที'], [90, '90 วินาที']].map(function (o) { return '<button class="chip' + ((st.qt || 0) === o[0] ? ' on' : '') + '" data-s="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
-      '<h2>เลือกทำทีละหน่วย</h2><div class="grid">';
+      '<p class="muted">ข้อสอบปรนัย มีคำอธิบายเพิ่มเติมทุกข้อ ลำดับตัวเลือกสุ่มใหม่ทุกครั้ง · ทำไปแล้ว ' + th(done) + ' / ' + th(all.length) + ' ข้อ · ที่ยังตอบผิดล่าสุด ' + th(wrong.length) + ' ข้อ</p>' +
+      '<h2 style="margin-top:14px">เลือกทำทีละหน่วย</h2><div class="grid">';
     s.units.forEach(function (u) {
       var z = qz(code)[u.no]; if (!z) return;
       var d = z.qs.filter(function (q, i) { return st.qs && st.qs[code + ':' + u.no + '-' + i]; }).length;
       html += '<a class="unit-card" href="#/s/' + code + '/quiz/u/' + u.no + '"><div class="no">หน่วย ' + th(u.no) + '</div><h3>' + esc(u.title) + '</h3><div class="bar"><i style="width:' + (z.qs.length ? d / z.qs.length * 100 : 0) + '%"></i></div><p class="muted small" style="margin:.5em 0 0">' + th(z.qs.length) + ' ข้อ · ทำแล้ว ' + th(d) + accTxt(code, u.no) + '</p></a>';
     });
-    html += '</div>';
+    html += '</div><h2>ฝึกแบบอื่น</h2>' +
+      '<div class="grid" style="margin:14px 0">' +
+      '<div class="card"><h3 style="margin-top:0">🎲 สอบจำลองทุกหน่วย</h3><p class="muted small">สุ่มจากทั้งชุดวิชา</p><div class="chips" id="mockN">' +
+      [20, 40, 60].map(function (n) { return '<button class="chip" data-n="' + n + '">' + th(n) + ' ข้อ</button>'; }).join('') + '</div></div>' +
+      '<div class="card"><h3 style="margin-top:0">🔁 ทบทวนข้อที่ผิด</h3><p class="muted small">' + (wrong.length ? 'มี ' + th(wrong.length) + ' ข้อที่ยังตอบผิดล่าสุด' : 'ยังไม่มีข้อที่ผิด') + '</p><button class="btn" id="wrongBtn"' + (wrong.length ? '' : ' disabled style="opacity:.5"') + '>เริ่มทบทวน</button></div>' +
+      '</div><div class="card" style="margin-bottom:14px"><b>⏱ จับเวลาต่อข้อ</b> <span class="muted small">หมดเวลาถือว่าตอบผิด ฝึกให้ทันเวลาสอบจริง</span><div class="chips" id="qtSel" style="margin-top:8px">' +
+      [[0, 'ไม่จำกัด'], [30, '30 วินาที'], [60, '60 วินาที'], [90, '90 วินาที']].map(function (o) { return '<button class="chip' + ((st.qt || 0) === o[0] ? ' on' : '') + '" data-s="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
     app.innerHTML = html;
     document.querySelectorAll('#mockN .chip').forEach(function (b) {
       b.onclick = function () { startQuiz(code, shuffle(all.slice()).slice(0, +b.dataset.n), 'สอบจำลอง ' + th(b.dataset.n) + ' ข้อ'); };
@@ -552,6 +552,7 @@
     });
     html += '</div><div id="fb"></div></div>';
     app.innerHTML = html;
+    document.body.classList.add('inquiz');
     window.scrollTo(0, 0);
     document.querySelectorAll('.choice').forEach(function (b) { b.onclick = function () { answerQ(+b.dataset.pos); }; });
     it.t0 = Date.now(); startQClock(it);
@@ -591,11 +592,16 @@
       '<div class="row" style="margin-top:10px"><a class="small" href="#/s/' + run.code + '/t/' + q.t + '" target="_blank" rel="noopener">เปิดอ่านเนื้อหาเรื่อง ' + th(q.t) + ' ↗</a></div>' +
       '<button class="btn" id="nextQ" style="margin-top:12px">' + (last ? 'ดูผลคะแนน' : 'ข้อต่อไป →') + '</button></div>';
     $('#nextQ').onclick = function () { run.i++; if (run.i >= run.items.length) resultQ(); else drawQ(); };
-    var nq = $('#nextQ'); nq.focus({ preventScroll: true }); setTimeout(function () { nq.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
+    var nq = $('#nextQ'); nq.focus({ preventScroll: true });
+    setTimeout(function () {
+      var fb = $('#fb'), top = document.querySelector('.top'), hh = top ? top.getBoundingClientRect().height : 0;
+      var r = fb.getBoundingClientRect(), tb = document.querySelector('.tabbar'), bh = tb && tb.offsetParent !== null ? tb.getBoundingClientRect().height : 0;
+      if (r.bottom > window.innerHeight - bh - 8) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - hh - 12), behavior: 'smooth' });
+    }, 60);
   }
 
   function resultQ() {
-    clearInterval(qInt);
+    clearInterval(qInt); document.body.classList.remove('inquiz');
     var n = run.items.length, pct = Math.round(run.score / n * 100);
     var html = '<div class="crumb"><a href="#/s/' + run.code + '/quiz">แบบทดสอบ</a> › ผลคะแนน</div><div class="card" style="text-align:center"><div class="muted">' + esc(run.title) + '</div>' +
       '<div class="count" style="justify-content:center"><b>' + th(run.score) + ' / ' + th(n) + '</b></div><p class="muted">⏱ ใช้เวลารวม ' + fmtT((Date.now() - run.t0) / 1000) + ' · เฉลี่ย ' + fmtT((Date.now() - run.t0) / 1000 / n) + ' ต่อข้อ</p><p style="font-size:1.1rem">' + th(pct) + '% — ' +
@@ -1096,7 +1102,7 @@
     $('#menuBtn').hidden = true;
     var m;
     var mc = h.match(/^#\/s\/([^/]+)/); if (mc && subj(mc[1]) && st.cur !== mc[1]) { st.cur = mc[1]; save(); }
-    inkClose(); stopTTS(); document.body.classList.remove('focus'); document.body.classList.remove('searching'); setProg(false); updateTabs(h);
+    inkClose(); stopTTS(); document.body.classList.remove('focus'); document.body.classList.remove('searching'); document.body.classList.remove('inquiz'); setProg(false); updateTabs(h);
     if ((m = h.match(/^#\/s\/([^/]+)\/cards$/))) cardsView(m[1]);
     else if ((m = h.match(/^#\/s\/([^/]+)\/t\/(.+)$/))) topicView(m[1], m[2]);
     else if ((m = h.match(/^#\/s\/([^/]+)\/practice$/))) practiceView(m[1]);
